@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Leads{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <h1>Leads</h1>
+  <a class="button" href="{{ url_for('new_lead') }}">Add lead</a>
+</div>
+<form class="card filters" method="get">
+  <label>Search<input type="search" name="q" value="{{ query }}" placeholder="Name, phone, or email" maxlength="254"></label>
+  {% for field, choices in status_fields %}
+    <label>{{ 'WhatsApp status' if field == 'whatsapp_status' else 'AI call status' }}
+      <select name="{{ field }}">
+        <option value="">All statuses</option>
+        {% for choice in choices %}
+          <option value="{{ choice }}"{% if selected[field] == choice %} selected{% endif %}>{{ choice | replace('_', ' ') | capitalize }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  {% endfor %}
+  <label class="check"><input type="checkbox" name="callback" value="1"{% if callback %} checked{% endif %}> Callback needed</label>
+  <button type="submit">Filter</button>
+  <a href="{{ url_for('leads') }}">Clear</a>
+</form>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th scope="col">Name</th><th scope="col">Phone</th><th scope="col">Email</th><th scope="col">Source</th><th scope="col">Submitted</th><th scope="col">WhatsApp</th><th scope="col">AI call</th></tr></thead>
+    <tbody>
+    {% for lead in leads %}
+      <tr>
+        <td><a href="{{ url_for('lead_detail', lead_id=lead.id) }}">{{ lead.name }}</a>{% if lead.callback_needed %}<small class="callback">Callback needed</small>{% endif %}</td>
+        <td>{{ lead.phone or '—' }}</td>
+        <td>{{ lead.email or '—' }}</td>
+        <td>{{ lead.source | capitalize }}</td>
+        <td class="nowrap">{{ lead.submitted_at | local_time }}</td>
+        <td><span class="status {{ lead.whatsapp_status }}">{{ lead.whatsapp_status | capitalize }}</span></td>
+        <td><span class="status {{ lead.ai_call_status }}">{{ lead.ai_call_status | replace('_', ' ') | capitalize }}</span></td>
+      </tr>
+    {% else %}
+      <tr><td class="empty" colspan="7">No leads match this view.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | Gaplytiq CRM</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='crm.css') }}">
+  <script src="{{ url_for('static', filename='crm.js') }}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="{{ url_for('dashboard') }}">Gaplytiq <span>CRM</span></a>
+      <nav aria-label="Main navigation">
+        {% set current = request.endpoint %}
+        <a href="{{ url_for('dashboard') }}"{% if current == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
+        <a href="{{ url_for('leads') }}"{% if current in ['leads', 'new_lead', 'lead_detail'] %} aria-current="page"{% endif %}>Leads</a>
+        <a href="{{ url_for('settings') }}"{% if current == 'settings' %} aria-current="page"{% endif %}>Integration settings</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="notice {{ category }}" role="status">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

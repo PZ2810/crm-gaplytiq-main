@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Integration settings{% endblock %}
+{% block content %}
+<h1>Integration settings</h1>
+<div class="columns">
+  <section class="card">
+    <h2>CRM endpoints</h2>
+    <p>Use <code>Authorization: Bearer &lt;CRM_API_TOKEN&gt;</code> and <code>Content-Type: application/json</code> on both requests. The inbound token is configured in <code>.env</code>.</p>
+    <p class="muted">Inbound token {{ 'configured' if api_configured else 'missing' }}.</p>
+    <h3>Save a Meta lead</h3>
+    <pre>POST http://127.0.0.1:5000/api/leads</pre>
+    <pre>{
+  "meta_lead_id": "example-meta-001",
+  "name": "Example Lead",
+  "phone": "+15550100123",
+  "email": "lead@example.com",
+  "source": "instagram",
+  "meta_ad_id": "example-ad-a",
+  "meta_form_id": "example-shared-form",
+  "offer_label": "Product demo",
+  "submitted_at": "2026-11-30T10:15:00+05:30",
+  "form_answers": {"Interest": "Product demo"},
+  "whatsapp_allowed": true,
+  "ai_call_allowed": false
+}</pre>
+    <p>Use the returned <code>crm_lead_id</code> to post outcomes. Missing permissions default to false.</p>
+    <h3>Update follow-up status</h3>
+    <pre>POST http://127.0.0.1:5000/api/leads/1/status</pre>
+    <pre>{
+  "whatsapp_status": "delivered",
+  "ai_call_status": "answered"
+}</pre>
+    <p>Send either field or both. WhatsApp supports <code>pending</code>, <code>sent</code>, <code>delivered</code>, and <code>failed</code>. AI calls support <code>pending</code>, <code>answered</code>, <code>no_answer</code>, and <code>failed</code>. A message can be sent before delivery is confirmed.</p>
+    <h3>Find enquiries by WhatsApp number</h3>
+    <pre>POST http://127.0.0.1:5000/api/leads/lookup</pre>
+    <pre>{"whatsapp_number": "+12025550123"}</pre>
+    <h3>Route an inbound WhatsApp message</h3>
+    <pre>POST http://127.0.0.1:5000/api/whatsapp/inbound</pre>
+    <pre>{"whatsapp_number": "+12025550123", "message_id": "wamid.example", "text": "Hi"}</pre>
+    <p>Use the returned route and reply text in a separate n8n workflow.</p>
+  </section>
+  <section class="card">
+    <h2>Outbound n8n webhook</h2>
+    <p>Used when you select Request follow-up on a lead.</p>
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Webhook URL<input type="url" name="webhook_url" value="{{ webhook_url }}" maxlength="2048" placeholder="https://n8n.example.com/webhook/follow-up"></label>
+      <label>Outbound bearer token<input type="password" name="webhook_token" maxlength="2048" autocomplete="new-password"></label>
+      {% if has_token %}
+        <small class="muted">A token is saved. Leave the field empty to keep it.</small>
+        <label class="check"><input type="checkbox" name="clear_token" value="1"> Clear saved token</label>
+      {% endif %}
+      <div><button type="submit">Save settings</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

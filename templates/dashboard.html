@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <h1>Dashboard</h1>
+  <a class="button" href="{{ url_for('new_lead') }}">Add lead</a>
+</div>
+<div class="metrics">
+  <a class="card metric" href="{{ url_for('leads') }}"><span>Total leads</span><strong id="total">{{ counts.total }}</strong></a>
+  <section class="card metric"><span>Leads received today</span><strong id="today">{{ counts.today }}</strong><small>{{ today.strftime('%d %b %Y') }} · Asia/Kolkata</small></section>
+  <a class="card metric" href="{{ url_for('leads', whatsapp_status='delivered') }}"><span>WhatsApp messages delivered</span><strong id="delivered">{{ counts.delivered }}</strong></a>
+  <a class="card metric" href="{{ url_for('leads', ai_call_status='answered') }}"><span>AI calls answered</span><strong id="answered">{{ counts.answered }}</strong></a>
+</div>
+{% endblock %}

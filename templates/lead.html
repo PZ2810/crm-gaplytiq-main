@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}{{ lead.name }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('leads') }}">← Leads</a>
+<h1>{{ lead.name }}</h1>
+<div class="columns">
+  <div class="stack">
+    <section class="card">
+      <h2>Lead details</h2>
+      <dl>
+        <dt>Phone</dt><dd>{{ lead.phone or '—' }}</dd>
+        <dt>Email</dt><dd>{{ lead.email or '—' }}</dd>
+        <dt>Source</dt><dd>{{ lead.source | capitalize }}</dd>
+        <dt>Submitted</dt><dd>{{ lead.submitted_at | local_time }}</dd>
+        {% if lead.meta_lead_id %}<dt>Meta lead ID</dt><dd>{{ lead.meta_lead_id }}</dd>{% endif %}
+        {% if lead.meta_lead_id %}
+          <dt>Meta ad ID</dt><dd>{{ lead.meta_ad_id or '—' }}</dd>
+          <dt>Meta form ID</dt><dd>{{ lead.meta_form_id or '—' }}</dd>
+          <dt>Offer</dt><dd>{{ lead.offer_label or '—' }}</dd>
+        {% endif %}
+        <dt>CRM lead ID</dt><dd>{{ lead.id }}</dd>
+      </dl>
+    </section>
+    {% if related %}
+      <section class="card">
+        <h2>Other enquiries from this phone</h2>
+        <ul>
+          {% for enquiry in related %}
+            <li><a href="{{ url_for('lead_detail', lead_id=enquiry.crm_lead_id) }}">{{ enquiry.offer_label or ('Lead #' ~ enquiry.crm_lead_id) }}</a> · {{ enquiry.submitted_at | local_time }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+    <section class="card">
+      <h2>Form answers</h2>
+      {% if answers %}
+        <pre>{{ answers | tojson(indent=2) }}</pre>
+      {% else %}
+        <p class="muted">No form answers saved.</p>
+      {% endif %}
+    </section>
+    <section class="card">
+      <h2>Notes</h2>
+      <form method="post" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>New note<textarea name="note" rows="4" maxlength="5000"></textarea></label>
+        <label class="check"><input type="checkbox" name="callback_needed" value="1"{% if lead.callback_needed %} checked{% endif %}> Callback needed</label>
+        <div><button type="submit">Save update</button></div>
+      </form>
+      {% for note in notes %}
+        <article class="note"><small>{{ note.created_at | local_time }}</small><p>{{ note.body }}</p></article>
+      {% endfor %}
+    </section>
+  </div>
+  <section class="card follow-up">
+    <h2>Follow-up</h2>
+    <dl>
+      <dt>WhatsApp</dt><dd><span class="status {{ lead.whatsapp_status }}">{{ lead.whatsapp_status | capitalize }}</span></dd>
+      <dt>AI call</dt><dd><span class="status {{ lead.ai_call_status }}">{{ lead.ai_call_status | replace('_', ' ') | capitalize }}</span></dd>
+      <dt>WhatsApp permission</dt><dd>{{ 'Allowed' if lead.whatsapp_allowed else 'Off' }}</dd>
+      <dt>AI call permission</dt><dd>{{ 'Allowed' if lead.ai_call_allowed else 'Off' }}</dd>
+    </dl>
+    {% if pivot_lead %}
+      <h2>Pivot automation</h2>
+      <dl>
+        <dt>Booking</dt><dd>{{ (pivot_lead.booking_status or 'None') | replace('_', ' ') | capitalize }}{% if pivot_lead.booking_at %} · {{ pivot_lead.booking_at | local_time }}{% endif %}</dd>
+        <dt>Agreed callback</dt><dd>{{ pivot_lead.callback_at | local_time if pivot_lead.callback_at else 'None' }}</dd>
+        <dt>WhatsApp opt-out</dt><dd>{{ 'Recorded' if pivot_lead.opted_out_at else 'None' }}</dd>
+      </dl>
+      {% if pivot_handoff %}
+        <p class="notice">Pivot bot paused for consultant handoff. The message is in Notes.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('pivot_consultant', lead_id=lead.id) }}" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Consultant disposition
+          <select name="disposition">
+            {% for value, title in [('open', 'Open'), ('interested', 'Interested'), ('enrolled', 'Enrolled'), ('not_now', 'Not right now'), ('schedule_conflict', 'Weekly schedule conflict'), ('closed', 'Closed')] %}
+              <option value="{{ value }}"{% if pivot_lead.disposition == value %} selected{% endif %}>{{ title }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Confirmed years of experience
+          <input name="experience_years" type="number" min="0" max="100" step="any" value="{{ pivot_lead.experience_years if pivot_lead.experience_years is not none else '' }}">
+        </label>
+        <label>New agreed callback time (IST)<input name="callback_at" type="datetime-local"></label>
+        {% if pivot_lead.callback_at %}
+          <label class="check"><input type="checkbox" name="clear_callback" value="1"> Clear agreed callback</label>
+        {% endif %}
+        <label class="check"><input type="checkbox" name="whatsapp_allowed" value="1"{% if lead.whatsapp_allowed %} checked{% endif %}> WhatsApp opt-in</label>
+        <label class="check"><input type="checkbox" name="ai_call_allowed" value="1"{% if lead.ai_call_allowed %} checked{% endif %}> Automated-call consent</label>
+        {% if pivot_handoff %}
+          <label class="check"><input type="checkbox" name="resolve_handoff" value="1"> Resolve handoff and resume bot</label>
+        {% endif %}
+        <div><button type="submit">Save Pivot update</button></div>
+      </form>
+    {% else %}
+    <form method="post" action="{{ url_for('followup', lead_id=lead.id) }}" data-followup>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="request_id" value="{{ request_id }}">
+      <button type="submit"{% if not webhook_configured %} disabled{% endif %}>Request follow-up</button>
+    </form>
+    {% if not webhook_configured %}
+      <p class="muted">Add a webhook in <a href="{{ url_for('settings') }}">Integration settings</a> to enable requests.</p>
+    {% endif %}
+    {% if latest %}
+      <div class="notice" role="status">
+        {% if latest.outcome == 'accepted' %}n8n accepted the request.
+        {% elif latest.outcome == 'rejected' %}The webhook rejected the request.
+        {% else %}Webhook acceptance is unconfirmed. Retrying this request uses the same request ID.
+        {% endif %}
+        <small>{{ latest.attempted_at | local_time }}</small>
+      </div>
+    {% endif %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

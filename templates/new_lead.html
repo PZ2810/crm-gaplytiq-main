@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Add lead{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('leads') }}">← Leads</a>
+<h1>Add lead</h1>
+<form method="post" class="card stack narrow">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Name<input name="name" value="{{ request.form.get('name', '') }}" maxlength="200" required></label>
+  <p class="muted">Enter a phone number, an email address, or both.</p>
+  <label>Phone<input type="tel" name="phone" value="{{ request.form.get('phone', '') }}" maxlength="60"></label>
+  <label>Email<input type="email" name="email" value="{{ request.form.get('email', '') }}" maxlength="254"></label>
+  <fieldset class="stack">
+    <legend>Follow-up permissions</legend>
+    <label class="check"><input type="checkbox" name="whatsapp_allowed" value="1"{% if request.form.get('whatsapp_allowed') %} checked{% endif %}> WhatsApp allowed</label>
+    <label class="check"><input type="checkbox" name="ai_call_allowed" value="1"{% if request.form.get('ai_call_allowed') %} checked{% endif %}> AI call allowed</label>
+  </fieldset>
+  <div><button type="submit">Save lead</button></div>
+</form>
+{% endblock %}
